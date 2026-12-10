@@ -30,12 +30,13 @@ export type Note = {
   category: Category | null;
   status: "published" | "hidden";
   created_at: string;
+  user_id: string | null;
 };
 
 export type LoadState = "loading" | "ready" | "missing" | "error";
 export type LiveState = "connecting" | "live" | "reconnecting" | "offline";
 
-const NOTE_COLUMNS = "id, moment_id, body, category, status, created_at";
+const NOTE_COLUMNS = "id, moment_id, body, category, status, created_at, user_id";
 
 export function useMomentNotes(slug: string) {
   const [moment, setMoment] = useState<Moment | null>(null);
@@ -166,5 +167,18 @@ export function useMomentNotes(slug: string) {
     [moment, mergeNote],
   );
 
-  return { moment, notes, count, loadState, liveState, freshIds, addNote, reload: load };
+  // Delete one of your own notes (RLS only lets the author do this).
+  const deleteNote = useCallback(async (id: string) => {
+    const { error, count: removed } = await getSupabase()
+      .from("notes")
+      .delete({ count: "exact" })
+      .eq("id", id);
+    if (error) throw error;
+    if (!removed) throw new Error("That note couldn't be deleted.");
+    knownIds.current.delete(id);
+    setNotes((current) => current.filter((n) => n.id !== id));
+    setCount((c) => Math.max(0, c - 1));
+  }, []);
+
+  return { moment, notes, count, loadState, liveState, freshIds, addNote, deleteNote, reload: load };
 }

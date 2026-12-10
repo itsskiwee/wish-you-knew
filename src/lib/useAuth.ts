@@ -10,13 +10,10 @@ export type AuthState = "loading" | "signed-out" | "signed-in";
 /** Email + password accounts through Supabase Auth, all in the browser. */
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
-  const [state, setState] = useState<AuthState>("loading");
+  const [state, setState] = useState<AuthState>(supabaseConfigured ? "loading" : "signed-out");
 
   useEffect(() => {
-    if (!supabaseConfigured) {
-      setState("signed-out");
-      return;
-    }
+    if (!supabaseConfigured) return;
     const supabase = getSupabase();
     let active = true;
     supabase.auth.getSession().then(({ data }) => {
