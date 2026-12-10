@@ -1,8 +1,3 @@
-/** Archival reference, e.g. 7 -> "No. 007". */
-export function refNo(n: number) {
-  return `No. ${String(Math.max(n, 0)).padStart(3, "0")}`;
-}
-
 export function timeAgo(iso: string) {
   const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
   if (seconds < 60) return "just now";
