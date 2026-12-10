@@ -1,64 +1,92 @@
 @import "tailwindcss";
 
+/* ── Wish You Knew design system ───────────────────────────── */
 @theme inline {
-  --color-ink: #0e0d0c;
-  --color-ink-raised: #171513;
-  --color-ivory: #f2ebdd;
-  --color-ivory-muted: #b9b1a3;
-  --color-line: #3a3530;
-  --color-coral: #f0845c;
-  --color-coral-deep: #d96a42;
+  --color-paper: #f3efe6;
+  --color-surface: #e9e3d8;
+  --color-ink: #211f1b;
+  --color-muted: #66615a;
+  --color-terracotta: #b04830;
+  --color-terracotta-deep: #93391f;
+  --color-rule: #d5cec2;
+  --color-night: #171613;
+  --color-night-rule: #3a3731;
+  --color-night-muted: #a9a297;
+
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-display: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-read: var(--font-newsreader), ui-serif, Georgia, serif;
 }
 
 html {
   scroll-behavior: smooth;
-  color-scheme: dark;
+  background: var(--color-paper);
 }
-
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  html { scroll-behavior: auto; }
 }
 
-::selection {
-  background: var(--color-coral);
-  color: var(--color-ink);
+/* Barely-there paper grain (inline SVG noise, no network request). */
+body {
+  background-color: var(--color-paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Focus that is always visible on the dark canvas. */
+::selection { background: var(--color-terracotta); color: var(--color-paper); }
+
 :focus-visible {
-  outline: 2px solid var(--color-ivory);
+  outline: 2px solid currentColor;
   outline-offset: 3px;
-  border-radius: 4px;
 }
 
-/* A new note settles in; static when reduced motion is requested. */
-@keyframes note-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/* Small archival metadata: tabular, tracked lightly. */
+.meta {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
 }
-@keyframes dot-glow {
-  0% {
-    box-shadow: 0 0 0 0 rgb(240 132 92 / 0.6);
-  }
-  100% {
-    box-shadow: 0 0 0 10px rgb(240 132 92 / 0);
-  }
+
+/* Ruled writing paper. */
+.ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2rem - 1px),
+    rgb(33 31 27 / 0.09) calc(2rem - 1px),
+    rgb(33 31 27 / 0.09) 2rem
+  );
+  background-attachment: local;
 }
+
+/* Tactile press on actions. */
+.press { transition: transform 120ms ease, background-color 160ms ease, color 160ms ease; }
+.press:active { transform: translateY(1px) scale(0.99); }
+
+/* Link underline that draws in. */
+.ink-link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 220ms ease;
+}
+.ink-link:hover, .ink-link[aria-current="true"] { background-size: 100% 1px; }
+
+/* ── Motion (only when the visitor allows it) ─────────────── */
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { opacity: 0; transform: translateY(-10px) rotate(var(--tilt, 0deg)); } to { opacity: 1; transform: rotate(var(--tilt, 0deg)); } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.15) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+
 @media (prefers-reduced-motion: no-preference) {
-  .note-arrive {
-    animation: note-arrive 500ms ease-out both;
-  }
-  .note-arrive .note-dot {
-    animation: dot-glow 1.6s ease-out 2;
-  }
+  .reveal { animation: rise 700ms cubic-bezier(.2,.7,.2,1) both; }
+  .reveal-2 { animation-delay: 90ms; }
+  .reveal-3 { animation-delay: 180ms; }
+  .reveal-4 { animation-delay: 270ms; }
+  .fragment { animation: settle 800ms cubic-bezier(.2,.7,.2,1) both; }
+  .note-arrive { animation: rise 600ms cubic-bezier(.2,.7,.2,1) both; }
+  .filter-swap { animation: fade 280ms ease both; }
+  .stamp { animation: stamp 500ms cubic-bezier(.2,.9,.3,1.2) 150ms both; }
 }
