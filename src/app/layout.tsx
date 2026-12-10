@@ -1,35 +1,21 @@
-import type { Metadata } from "next";
-import { Instrument_Serif, Inter, Newsreader } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Archivo, Martian_Mono } from "next/font/google";
 import "./globals.css";
 
-const serif = Instrument_Serif({
-  variable: "--font-instrument",
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-});
-
-const read = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-});
-
-const sans = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
+const display = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
+const mono = Martian_Mono({ variable: "--font-martian", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Wish You Knew",
-  description:
-    "A human-made library of things people wish they had known before a meaningful moment.",
+  description: "Things people wish they'd known before their first hackathon. Flip through them, then leave one.",
 };
+
+export const viewport: Viewport = { themeColor: "#0d0d0d" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${serif.variable} ${read.variable} ${sans.variable} h-full antialiased`}>
-      <body className="min-h-full bg-paper text-ink font-sans">{children}</body>
+    <html lang="en" className={`${display.variable} ${mono.variable} antialiased`}>
+      <body className="overflow-hidden bg-[#0d0d0d] font-display">{children}</body>
     </html>
   );
 }
