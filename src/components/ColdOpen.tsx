@@ -43,9 +43,6 @@ export function ColdOpen() {
   return (
     <section ref={ref} aria-label="Opening sequence" className="cold-open relative bg-night text-paper">
       <div className="cold-stage sticky top-0 flex h-svh items-center justify-center overflow-hidden">
-        {/* Letterbox */}
-        <div aria-hidden className="letterbox letterbox-top" />
-        <div aria-hidden className="letterbox letterbox-bottom" />
         <div aria-hidden className="vignette" />
 
         <p className="meta cold-slate absolute left-5 top-[calc(var(--bar)+1.25rem)] text-night-muted sm:left-10">

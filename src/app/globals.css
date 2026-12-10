@@ -117,19 +117,9 @@ body {
 /* Cold open: --p is scroll progress through the sequence (0..1). */
 .cold-open {
   --p: 0;
-  --bar: calc((1 - var(--p)) * 11vh);
+  --bar: 0px;
   height: 320svh;
 }
-.letterbox {
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  height: var(--bar);
-  background: #000;
-}
-.letterbox-top { top: 0; }
-.letterbox-bottom { bottom: 0; }
 .vignette {
   position: absolute;
   inset: 0;
