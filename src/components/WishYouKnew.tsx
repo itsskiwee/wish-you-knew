@@ -7,12 +7,15 @@ import { useAuth } from "@/lib/useAuth";
 import { Collection } from "./Collection";
 import { Contribute } from "./Contribute";
 import { HeroFragments } from "./HeroFragments";
+import { ColdOpen } from "./ColdOpen";
+import { useReveal } from "@/lib/useReveal";
 
 export function WishYouKnew({ slug }: { slug: string }) {
   const data = useMomentNotes(slug);
   const auth = useAuth();
   const { moment, notes, count, loadState, liveState } = data;
   const [filter, setFilter] = useState<Category | "All">("All");
+  useReveal(`${loadState}-${notes.length}-${filter}`);
 
   // Archival numbers follow publication order: the oldest note is No. 001.
   const numbers = useMemo(() => {
@@ -33,7 +36,10 @@ export function WishYouKnew({ slug }: { slug: string }) {
       </a>
 
       {/* ── Masthead ─────────────────────────────────────── */}
-      <header className="border-b border-ink">
+      <div aria-hidden className="grain" />
+      <ColdOpen />
+
+      <header id="publication" className="border-b border-ink">
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
           <div className="hidden items-center justify-between border-b border-rule py-2 text-muted md:flex">
             <p className="meta">An archive of things learned too late</p>
@@ -121,7 +127,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
               </dl>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="drift lg:col-span-5">
               <HeroFragments
                 notes={notes.slice(0, 3)}
                 numbers={numbers}
@@ -155,6 +161,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
             <div className="lg:col-span-6">
               <p className="meta text-muted">About the archive</p>
               <h2
+                data-reveal
                 id="about-title"
                 className="mt-6 font-display text-[2.6rem] leading-[1.02] tracking-[-0.015em] sm:text-[3.6rem]"
               >
@@ -176,7 +183,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
                 ["Read what others learned.", "Short, specific, first-person notes, numbered in the order they arrived."],
                 ["Leave something for the next person.", "Answer a single question. It joins the archive for everyone, the moment you send it."],
               ].map(([step, text], i) => (
-                <li key={step} className="grid grid-cols-[3.5rem_1fr] gap-4 border-t border-ink py-6 last:border-b">
+                <li key={step} data-reveal style={{ ["--delay" as string]: `${i * 140}ms` }} className="grid grid-cols-[3.5rem_1fr] gap-4 border-t border-ink py-6 last:border-b">
                   <span className="font-display text-4xl leading-none text-terracotta">{["I", "II", "III"][i]}</span>
                   <div>
                     <h3 className="font-display text-[1.75rem] leading-tight">{step}</h3>
@@ -192,7 +199,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
       {/* ── Colophon ───────────────────────────────────────── */}
       <footer className="bg-night text-paper">
         <div className="mx-auto max-w-[1320px] px-5 pb-10 pt-16 sm:px-8">
-          <p className="font-display text-[3.4rem] leading-none tracking-[-0.02em] sm:text-[6rem]">
+          <p data-reveal className="font-display text-[3.4rem] leading-none tracking-[-0.02em] sm:text-[6rem]">
             Wish <em className="text-[#e07a5c]">You</em> Knew
           </p>
           <div className="mt-12 grid gap-8 border-t border-night-rule pt-6 text-sm text-night-muted md:grid-cols-3">

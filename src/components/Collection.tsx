@@ -58,7 +58,7 @@ export function Collection({
     >
       <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-8 lg:py-24">
         {/* Collection header */}
-        <div className="grid gap-8 border-b border-ink pb-8 lg:grid-cols-12 lg:items-end">
+        <div data-reveal className="grid gap-8 border-b border-ink pb-8 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <p className="meta text-muted">Collection 001</p>
             <h2
@@ -192,12 +192,14 @@ export function Collection({
               </p>
             ) : (
               <ol className="columns-1 gap-x-14 md:columns-2 xl:columns-3">
-                {visible.map((note) => {
+                {visible.map((note, i) => {
                   const short = note.body.length < 110;
                   const fresh = freshIds.has(note.id);
                   return (
                     <li
                       key={note.id}
+                      data-reveal
+                      style={{ ["--delay" as string]: `${(i % 3) * 120}ms` }}
                       className={`mb-2 break-inside-avoid border-t border-ink/70 pb-10 pt-4 ${fresh ? "note-arrive" : ""}`}
                     >
                       <article aria-label={refNo(numbers.get(note.id) ?? 0)}>

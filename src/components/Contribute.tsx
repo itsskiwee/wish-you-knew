@@ -73,7 +73,7 @@ export function Contribute({ moment, loadState, addNote, nextNumber, onViewColle
     >
       <div className="mx-auto grid max-w-[1320px] gap-12 px-5 py-20 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:py-28">
         {/* Invitation */}
-        <div className="lg:col-span-4">
+        <div data-reveal className="lg:col-span-4">
           <p className="meta text-night-muted">Contribute to Collection 001</p>
           <h2
             id="contribute-title"
@@ -93,7 +93,7 @@ export function Contribute({ moment, loadState, addNote, nextNumber, onViewColle
         </div>
 
         {/* Writing surface */}
-        <div className="lg:col-span-7 lg:col-start-6">
+        <div data-reveal style={{ ["--delay" as string]: "160ms" }} className="lg:col-span-7 lg:col-start-6">
           {auth.state !== "signed-in" ? (
             <AuthPanel auth={auth} />
           ) : state === "done" ? (
