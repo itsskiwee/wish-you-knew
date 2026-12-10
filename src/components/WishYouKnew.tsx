@@ -3,12 +3,14 @@
 import { useMemo, useState } from "react";
 import { useMomentNotes, type Category } from "@/lib/useMomentNotes";
 import { refNo } from "@/lib/format";
+import { useAuth } from "@/lib/useAuth";
 import { Collection } from "./Collection";
 import { Contribute } from "./Contribute";
 import { HeroFragments } from "./HeroFragments";
 
 export function WishYouKnew({ slug }: { slug: string }) {
   const data = useMomentNotes(slug);
+  const auth = useAuth();
   const { moment, notes, count, loadState, liveState } = data;
   const [filter, setFilter] = useState<Category | "All">("All");
 
@@ -51,7 +53,16 @@ export function WishYouKnew({ slug }: { slug: string }) {
             <a href="#top" className="font-display text-[1.9rem] leading-none tracking-[-0.01em] md:text-[2.4rem]">
               Wish <em className="text-terracotta">You</em> Knew
             </a>
-            <div className="flex justify-end">
+            <div className="flex items-center justify-end gap-4">
+              {auth.user && (
+                <p className="meta hidden text-[0.8rem] text-muted lg:block">
+                  <span className="sr-only">Signed in as </span>
+                  {auth.user.email} ·{" "}
+                  <button type="button" onClick={auth.signOut} className="ink-link text-ink">
+                    Sign out
+                  </button>
+                </p>
+              )}
               <a
                 href="#contribute"
                 className="press meta border border-ink px-3.5 py-2 text-[0.8rem] hover:bg-ink hover:text-paper"
@@ -125,6 +136,8 @@ export function WishYouKnew({ slug }: { slug: string }) {
           numbers={numbers}
           filter={filter}
           setFilter={setFilter}
+          userId={auth.user?.id ?? null}
+          deleteNote={data.deleteNote}
         />
 
         <Contribute
@@ -133,6 +146,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
           addNote={data.addNote}
           nextNumber={count + 1}
           onViewCollection={() => setFilter("All")}
+          auth={auth}
         />
 
         {/* ── Philosophy and method ──────────────────────── */}
@@ -188,7 +202,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
             </p>
             <p className="leading-relaxed">
               Set in Instrument Serif, Newsreader and Inter. Built at Supabase
-              Builder Day with Postgres and Realtime.
+              Builder Day with Postgres, Realtime and Auth.
             </p>
             <p className="md:text-right">
               <a href="#top" className="ink-link pb-0.5 text-paper">Back to the top ↑</a>

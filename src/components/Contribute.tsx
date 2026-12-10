@@ -10,6 +10,8 @@ import {
   type Moment,
 } from "@/lib/useMomentNotes";
 import { refNo } from "@/lib/format";
+import type { Auth } from "@/lib/useAuth";
+import { AuthPanel } from "./AuthPanel";
 
 type Props = {
   moment: Moment | null;
@@ -17,11 +19,12 @@ type Props = {
   addNote: (body: string, category: Category | null) => Promise<unknown>;
   nextNumber: number;
   onViewCollection: () => void;
+  auth: Auth;
 };
 
 type SubmitState = "idle" | "saving" | "done" | "error";
 
-export function Contribute({ moment, loadState, addNote, nextNumber, onViewCollection }: Props) {
+export function Contribute({ moment, loadState, addNote, nextNumber, onViewCollection, auth }: Props) {
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<Category | null>(null);
   const [state, setState] = useState<SubmitState>("idle");
@@ -83,15 +86,17 @@ export function Contribute({ moment, loadState, addNote, nextNumber, onViewColle
             you want them to know?
           </p>
           <ul className="mt-10 space-y-3 border-t border-night-rule pt-5 text-sm leading-relaxed text-night-muted">
-            <li>Anonymous. No name, email or account is ever asked for.</li>
-            <li>Public. Your note appears for everyone, right away.</li>
+            <li>Anonymous. You need an account to write, but your name and email are never shown.</li>
+            <li>Public. Your note appears for everyone, right away. You can delete it any time.</li>
             <li>Please leave out names or details that could identify you or anyone else.</li>
           </ul>
         </div>
 
         {/* Writing surface */}
         <div className="lg:col-span-7 lg:col-start-6">
-          {state === "done" ? (
+          {auth.state !== "signed-in" ? (
+            <AuthPanel auth={auth} />
+          ) : state === "done" ? (
             <div
               ref={doneRef}
               tabIndex={-1}
@@ -218,7 +223,12 @@ export function Contribute({ moment, loadState, addNote, nextNumber, onViewColle
               )}
 
               <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-rule px-6 py-5 sm:px-10">
-                <p className="meta text-muted">Signed: anonymous</p>
+                <p className="meta text-muted">
+                  Published anonymously ·{" "}
+                  <button type="button" onClick={auth.signOut} className="ink-link">
+                    Sign out
+                  </button>
+                </p>
                 <button
                   type="submit"
                   disabled={unavailable || state === "saving"}

@@ -28,6 +28,8 @@ type Props = {
   numbers: Map<string, number>;
   filter: Category | "All";
   setFilter: (f: Category | "All") => void;
+  userId: string | null;
+  deleteNote: (id: string) => Promise<void>;
 };
 
 export function Collection({
@@ -41,6 +43,8 @@ export function Collection({
   numbers,
   filter,
   setFilter,
+  userId,
+  deleteNote,
 }: Props) {
   const tally = new Map<string, number>();
   notes.forEach((n) => n.category && tally.set(n.category, (tally.get(n.category) ?? 0) + 1));
@@ -216,6 +220,27 @@ export function Collection({
                         <footer className="meta mt-4 text-muted">
                           <time dateTime={note.created_at}>{timeAgo(note.created_at)}</time>
                           {" · "}Anonymous
+                          {userId && note.user_id === userId && (
+                            <>
+                              {" · "}
+                              <span className="text-terracotta">Yours</span>
+                              {" · "}
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!window.confirm("Delete this note? It can't be undone.")) return;
+                                  try {
+                                    await deleteNote(note.id);
+                                  } catch {
+                                    window.alert("That note couldn't be deleted. Try again.");
+                                  }
+                                }}
+                                className="ink-link text-ink"
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
                         </footer>
                       </article>
                     </li>
