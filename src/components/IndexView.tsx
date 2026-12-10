@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { CATEGORIES, type Category, type Note } from "@/lib/useMomentNotes";
 import { DARK, pad, THEMES, themeFor } from "@/lib/theme";
+import { ExperienceList } from "./ExperienceList";
 
 type Props = {
   notes: Note[];
@@ -57,6 +58,8 @@ export function IndexView({ notes, numbers, filter, onFilter, onPick, onClose }:
           })}
         </div>
       </div>
+
+      <ExperienceList />
 
       {shown.length === 0 ? (
         <p className="tag px-4 py-16 opacity-70 sm:px-6">No notes yet.</p>
