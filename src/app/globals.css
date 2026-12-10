@@ -8,7 +8,9 @@
 }
 
 ::selection { background: #e4ff3f; color: #0d0d0d; }
-:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@layer base {
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+}
 
 @layer components {
   /* Small mono labels used for all the UI chrome. */
