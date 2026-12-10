@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 
 export const CATEGORIES = [
   "Preparation",
@@ -38,7 +38,6 @@ export type LiveState = "connecting" | "live" | "reconnecting" | "offline";
 const NOTE_COLUMNS = "id, moment_id, body, category, status, created_at";
 
 export function useMomentNotes(slug: string) {
-  const [supabase] = useState(createClient);
   const [moment, setMoment] = useState<Moment | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [count, setCount] = useState(0);
@@ -60,7 +59,7 @@ export function useMomentNotes(slug: string) {
 
   const loadNotes = useCallback(
     async (momentId: string) => {
-      const { data, count: total, error } = await supabase
+      const { data, count: total, error } = await getSupabase()
         .from("notes")
         .select(NOTE_COLUMNS, { count: "exact" })
         .eq("moment_id", momentId)
@@ -72,13 +71,13 @@ export function useMomentNotes(slug: string) {
       setNotes(rows);
       setCount(total ?? data?.length ?? 0);
     },
-    [supabase],
+    [],
   );
 
   const load = useCallback(async () => {
     setLoadState("loading");
     try {
-      const { data, error } = await supabase
+      const { data, error } = await getSupabase()
         .from("moments")
         .select("id, slug, title, prompt")
         .eq("slug", slug)
@@ -94,7 +93,7 @@ export function useMomentNotes(slug: string) {
     } catch {
       setLoadState("error");
     }
-  }, [supabase, slug, loadNotes]);
+  }, [slug, loadNotes]);
 
   // Initial load.
   useEffect(() => {
@@ -111,7 +110,7 @@ export function useMomentNotes(slug: string) {
   const momentId = moment?.id;
   useEffect(() => {
     if (!momentId) return;
-    let channel: RealtimeChannel | null = supabase
+    let channel: RealtimeChannel | null = getSupabase()
       .channel(`notes:${momentId}`)
       .on(
         "postgres_changes",
@@ -146,16 +145,16 @@ export function useMomentNotes(slug: string) {
     return () => {
       window.removeEventListener("offline", goOffline);
       window.removeEventListener("online", goOnline);
-      if (channel) supabase.removeChannel(channel);
+      if (channel) getSupabase().removeChannel(channel);
       channel = null;
       hasSubscribed.current = false;
     };
-  }, [supabase, momentId, mergeNote, loadNotes]);
+  }, [momentId, mergeNote, loadNotes]);
 
   const addNote = useCallback(
     async (body: string, category: Category | null) => {
       if (!moment) throw new Error("Collection not loaded");
-      const { data, error } = await supabase
+      const { data, error } = await getSupabase()
         .from("notes")
         .insert({ moment_id: moment.id, body: body.trim(), category })
         .select(NOTE_COLUMNS)
@@ -164,7 +163,7 @@ export function useMomentNotes(slug: string) {
       mergeNote(data as Note, true);
       return data as Note;
     },
-    [supabase, moment, mergeNote],
+    [moment, mergeNote],
   );
 
   return { moment, notes, count, loadState, liveState, freshIds, addNote, reload: load };
