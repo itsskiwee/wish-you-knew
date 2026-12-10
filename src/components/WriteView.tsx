@@ -14,10 +14,13 @@ type Props = {
   onPosted: (note: Note) => void;
 };
 
-/** A full-screen canvas. What you type is set as the poster it will become. */
+/** A full-screen canvas. What you type is set as the poster it will become. An account is optional. */
 export function WriteView({ auth, prompt, ready, addNote, onClose, onPosted }: Props) {
   const [category, setCategory] = useState<Category | null>(null);
-  const theme = auth.state === "signed-in" ? themeFor(category) : UNFILED;
+  const [body, setBody] = useState("");
+  const [wantsAccount, setWantsAccount] = useState(false);
+  const showAccount = wantsAccount && auth.state !== "signed-in";
+  const theme = showAccount ? UNFILED : themeFor(category);
 
   return (
     <div
@@ -29,13 +32,25 @@ export function WriteView({ auth, prompt, ready, addNote, onClose, onPosted }: P
       style={{ background: theme.bg, color: theme.fg, transition: "background-color 0.45s, color 0.45s" }}
     >
       <div className="tag flex items-start justify-between gap-4 px-4 pt-4 sm:px-6">
-        <p className="font-semibold">New note</p>
+        <p className="font-semibold">{showAccount ? "Optional account" : "New note"}</p>
         <button type="button" onClick={onClose} className="under">Close (Esc)</button>
       </div>
-      {auth.state === "signed-in" ? (
-        <Composer prompt={prompt} ready={ready} addNote={addNote} onPosted={onPosted} category={category} setCategory={setCategory} theme={theme} />
+      {showAccount ? (
+        <SignIn auth={auth} onSkip={() => setWantsAccount(false)} />
       ) : (
-        <SignIn auth={auth} />
+        <Composer
+          prompt={prompt}
+          ready={ready}
+          addNote={addNote}
+          onPosted={onPosted}
+          category={category}
+          setCategory={setCategory}
+          theme={theme}
+          body={body}
+          setBody={setBody}
+          signedIn={auth.state === "signed-in"}
+          onWantAccount={() => setWantsAccount(true)}
+        />
       )}
     </div>
   );
@@ -49,8 +64,19 @@ function Composer({
   category,
   setCategory,
   theme,
-}: Pick<Props, "prompt" | "ready" | "addNote" | "onPosted"> & { category: Category | null; setCategory: (c: Category | null) => void; theme: Theme }) {
-  const [body, setBody] = useState("");
+  body,
+  setBody,
+  signedIn,
+  onWantAccount,
+}: Pick<Props, "prompt" | "ready" | "addNote" | "onPosted"> & {
+  category: Category | null;
+  setCategory: (c: Category | null) => void;
+  theme: Theme;
+  body: string;
+  setBody: (b: string) => void;
+  signedIn: boolean;
+  onWantAccount: () => void;
+}) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -134,6 +160,14 @@ function Composer({
             {saving ? "Posting…" : "Post it →"}
           </button>
         </div>
+        {!signedIn && (
+          <p className="w-full opacity-70">
+            Posting without an account, so you won’t be able to delete this later.{" "}
+            <button type="button" onClick={onWantAccount} className="under opacity-100">
+              Sign in or make one
+            </button>
+          </p>
+        )}
         {error && <p role="alert" className="w-full font-semibold">{error}</p>}
         {!ready && <p className="w-full opacity-70">You can post once the notes have loaded.</p>}
       </div>
@@ -141,7 +175,7 @@ function Composer({
   );
 }
 
-function SignIn({ auth }: { auth: Auth }) {
+function SignIn({ auth, onSkip }: { auth: Auth; onSkip: () => void }) {
   const [signingUp, setSigningUp] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -181,10 +215,12 @@ function SignIn({ auth }: { auth: Auth }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-1 flex-col justify-center px-4 py-10 sm:px-6">
       <h2 className="max-w-[14ch] text-[clamp(2.5rem,7vw,6.5rem)] font-extrabold leading-[0.92] tracking-[-0.035em]" style={{ fontVariationSettings: '"wdth" 118' }}>
-        {signingUp ? "First, make an account." : "Welcome back."}
+        {signingUp ? "Want to delete it later?" : "Welcome back."}
       </h2>
       <p className="tag mt-4 max-w-md opacity-70">
-        It’s only so you can delete your notes later. Your email is never shown.
+        {signingUp
+          ? "Make an account and your notes stay linked to you, so you can take them down any time. Your email is never shown."
+          : "Sign in and your note stays linked to you, so you can delete it later."}
       </p>
       <div className="mt-10 grid max-w-3xl gap-8 sm:grid-cols-2">
         <div>
@@ -218,6 +254,9 @@ function SignIn({ auth }: { auth: Auth }) {
           className="under"
         >
           {signingUp ? "I already have an account" : "I need an account"}
+        </button>
+        <button type="button" onClick={onSkip} className="under">
+          ← Skip, post without one
         </button>
       </div>
     </form>
