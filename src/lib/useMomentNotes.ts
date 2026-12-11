@@ -4,14 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
 
-export const CATEGORIES = [
-  "Preparation",
-  "Teamwork",
-  "Building",
-  "Pitching",
-  "Mindset",
-] as const;
+/** Who the note is for. No pick shows as "Someone". */
+export const CATEGORIES = ["Crush", "Friend", "Family", "Ex", "Stranger"] as const;
 export type Category = (typeof CATEGORIES)[number];
+export const categoryLabel = (c: Category | null) => c ?? "Someone";
 
 export const MIN_LENGTH = 10;
 export const MAX_LENGTH = 400;
@@ -30,13 +26,17 @@ export type Note = {
   category: Category | null;
   status: "published" | "hidden";
   created_at: string;
-  user_id: string | null;
+  recipient: string | null;
 };
 
 export type LoadState = "loading" | "ready" | "missing" | "error";
 export type LiveState = "connecting" | "live" | "reconnecting" | "offline";
 
-const NOTE_COLUMNS = "id, moment_id, body, category, status, created_at, user_id";
+export const NOTE_COLUMNS = "id, moment_id, body, category, status, created_at, recipient";
+export const MAX_RECIPIENT = 40;
+
+/** Same rule as the database's recipient_key: trimmed, single spaces, lower-case. */
+export const recipientKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 
 export function useMomentNotes(slug: string) {
   const [moment, setMoment] = useState<Moment | null>(null);
@@ -153,11 +153,12 @@ export function useMomentNotes(slug: string) {
   }, [momentId, mergeNote, loadNotes]);
 
   const addNote = useCallback(
-    async (body: string, category: Category | null) => {
+    async (body: string, category: Category | null, recipient: string) => {
       if (!moment) throw new Error("Collection not loaded");
+      const to = recipient.trim().replace(/\s+/g, " ");
       const { data, error } = await getSupabase()
         .from("notes")
-        .insert({ moment_id: moment.id, body: body.trim(), category })
+        .insert({ moment_id: moment.id, body: body.trim(), category, recipient: to || null })
         .select(NOTE_COLUMNS)
         .single();
       if (error) throw error;
@@ -167,18 +168,5 @@ export function useMomentNotes(slug: string) {
     [moment, mergeNote],
   );
 
-  // Delete one of your own notes (RLS only lets the author do this).
-  const deleteNote = useCallback(async (id: string) => {
-    const { error, count: removed } = await getSupabase()
-      .from("notes")
-      .delete({ count: "exact" })
-      .eq("id", id);
-    if (error) throw error;
-    if (!removed) throw new Error("That note couldn't be deleted.");
-    knownIds.current.delete(id);
-    setNotes((current) => current.filter((n) => n.id !== id));
-    setCount((c) => Math.max(0, c - 1));
-  }, []);
-
-  return { moment, notes, count, loadState, liveState, freshIds, addNote, deleteNote, reload: load };
+  return { moment, notes, count, loadState, liveState, freshIds, addNote, reload: load };
 }

@@ -2,13 +2,13 @@ import type { Category } from "./useMomentNotes";
 
 export type Theme = { bg: string; fg: string };
 
-/** One flat colour per category. The whole screen takes it on. */
+/** One flat colour per kind of person. The whole screen takes it on. */
 export const THEMES: Record<Category, Theme> = {
-  Preparation: { bg: "#e4ff3f", fg: "#0d0d0d" },
-  Teamwork: { bg: "#2f3bff", fg: "#f1eee6" },
-  Building: { bg: "#ff5b24", fg: "#0d0d0d" },
-  Pitching: { bg: "#ffa9d9", fg: "#0d0d0d" },
-  Mindset: { bg: "#0f5c4b", fg: "#e4ff3f" },
+  Crush: { bg: "#ffa9d9", fg: "#0d0d0d" },
+  Friend: { bg: "#e4ff3f", fg: "#0d0d0d" },
+  Family: { bg: "#0f5c4b", fg: "#e4ff3f" },
+  Ex: { bg: "#ff5b24", fg: "#0d0d0d" },
+  Stranger: { bg: "#2f3bff", fg: "#f1eee6" },
 };
 export const UNFILED: Theme = { bg: "#f1eee6", fg: "#0d0d0d" };
 export const DARK: Theme = { bg: "#0d0d0d", fg: "#f1eee6" };

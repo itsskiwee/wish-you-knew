@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { CATEGORIES, type Category, type Note } from "@/lib/useMomentNotes";
+import { CATEGORIES, categoryLabel, type Category, type Note } from "@/lib/useMomentNotes";
 import { DARK, pad, THEMES, themeFor } from "@/lib/theme";
 import { ExperienceList } from "./ExperienceList";
 
@@ -36,7 +36,7 @@ export function IndexView({ notes, numbers, filter, onFilter, onPick, onClose }:
           <p className="font-semibold">Index · {notes.length} {notes.length === 1 ? "note" : "notes"}</p>
           <button ref={closeRef} type="button" onClick={onClose} className="under">Close (Esc)</button>
         </div>
-        <div className="tag mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+        <div className="tag mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by who it’s for">
           {(["All", ...CATEGORIES] as const).map((c) => {
             const n = c === "All" ? notes.length : (tally.get(c) ?? 0);
             const active = filter === c;
@@ -75,9 +75,9 @@ export function IndexView({ notes, numbers, filter, onFilter, onPick, onClose }:
                   className="group flex aspect-[4/5] w-full flex-col justify-between overflow-hidden p-4 text-left transition-[filter] hover:brightness-110 sm:p-5"
                   style={{ background: t.bg, color: t.fg }}
                 >
-                  <span className="tag flex w-full justify-between">
-                    <span>#{pad(numbers.get(note.id) ?? 0)}</span>
-                    <span>{note.category ?? "Unfiled"}</span>
+                  <span className="tag flex w-full justify-between gap-2">
+                    <span className="min-w-0 truncate">#{pad(numbers.get(note.id) ?? 0)}{note.recipient && ` · To ${note.recipient}`}</span>
+                    <span>{categoryLabel(note.category)}</span>
                   </span>
                   <span
                     className="line-clamp-6 text-[clamp(1rem,2vw,1.6rem)] font-extrabold leading-[0.98] tracking-[-0.03em]"
@@ -94,7 +94,7 @@ export function IndexView({ notes, numbers, filter, onFilter, onPick, onClose }:
       )}
 
       <p className="tag px-4 py-8 opacity-50 sm:px-6">
-        Built at Supabase Builder Day 2026 with Postgres, Auth, Realtime and Presence ·{" "}
+        Built at Supabase Builder Day 2026 with Postgres, Realtime and Presence ·{" "}
         <a href="https://github.com/itsskiwee/wish-you-knew" className="under">Source ↗</a>
       </p>
     </div>

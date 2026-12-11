@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMomentNotes, type Category, type Note } from "@/lib/useMomentNotes";
-import { useAuth } from "@/lib/useAuth";
+import { categoryLabel, useMomentNotes, type Category, type Note } from "@/lib/useMomentNotes";
 import { usePresence } from "@/lib/usePresence";
 import { supabaseConfigured, timeAgo } from "@/lib/format";
 import { DARK, pad, themeFor } from "@/lib/theme";
 import { NoteText } from "./NoteText";
 import { IndexView } from "./IndexView";
 import { WriteView } from "./WriteView";
+import { ForYouView } from "./ForYouView";
 
 type Slide = { kind: "intro" } | { kind: "note"; note: Note } | { kind: "end" };
 type Origin = { x: string; y: string };
@@ -17,14 +17,13 @@ const idOf = (s: Slide) => (s.kind === "note" ? s.note.id : s.kind);
 
 export function WishYouKnew({ slug }: { slug: string }) {
   const data = useMomentNotes(slug);
-  const auth = useAuth();
   const presence = usePresence(slug);
-  const { moment, notes, count, loadState, liveState, freshIds, reload, deleteNote } = data;
+  const { moment, notes, count, loadState, liveState, freshIds, reload } = data;
 
   const [filter, setFilter] = useState<Category | "All">("All");
   const [pos, setPos] = useState({ id: "intro", index: 0 });
   const [origin, setOrigin] = useState<Origin>({ x: "50%", y: "50%" });
-  const [overlay, setOverlay] = useState<null | "index" | "write">(null);
+  const [overlay, setOverlay] = useState<null | "index" | "write" | "foryou">(null);
   const [toast, setToast] = useState<string | null>(null);
   const [postedId, setPostedId] = useState<string | null>(null);
   const followerRef = useRef<HTMLDivElement>(null);
@@ -86,9 +85,9 @@ export function WishYouKnew({ slug }: { slug: string }) {
       } else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "k") {
         e.preventDefault();
         go(-1);
-      } else if (e.key === "i" || e.key === "w") {
+      } else if (e.key === "i" || e.key === "w" || e.key === "f") {
         e.preventDefault();
-        setOverlay(e.key === "i" ? "index" : "write");
+        setOverlay(e.key === "i" ? "index" : e.key === "w" ? "write" : "foryou");
       }
     };
     window.addEventListener("keydown", onKey);
@@ -104,16 +103,6 @@ export function WishYouKnew({ slug }: { slug: string }) {
     el.style.opacity = overControl || !canGo ? "0" : "1";
     el.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
     el.textContent = right ? "Next →" : "← Back";
-  }
-
-  const mine = slide.kind === "note" && !!auth.user && slide.note.user_id === auth.user.id;
-  async function remove(id: string) {
-    if (!window.confirm("Delete this note? This can’t be undone.")) return;
-    try {
-      await deleteNote(id);
-    } catch {
-      window.alert("Couldn’t delete that note. Try again.");
-    }
   }
 
   const prompt = moment?.prompt ?? "What do you wish you’d known before your first hackathon?";
@@ -150,12 +139,9 @@ export function WishYouKnew({ slug }: { slug: string }) {
               {presence.writing > 0 && ` · ${presence.writing} writing`}
             </p>
           )}
-          {auth.user && (
-            <p className="truncate">
-              <span className="hidden opacity-60 sm:inline">{auth.user.email} · </span>
-              <button type="button" onClick={auth.signOut} className="under">Sign out</button>
-            </p>
-          )}
+          <button type="button" onClick={() => setOverlay("foryou")} className="under">
+            Left for you?
+          </button>
         </div>
       </header>
 
@@ -216,6 +202,9 @@ export function WishYouKnew({ slug }: { slug: string }) {
                 <button type="button" onClick={() => setOverlay("write")} className="chip">
                   Write yours +
                 </button>
+                <button type="button" onClick={() => setOverlay("foryou")} className="chip">
+                  Did someone leave you one?
+                </button>
                 {loadState === "ready" && visible.length > 0 && (
                   <p className="hidden opacity-60 sm:block">or press → / click anywhere</p>
                 )}
@@ -223,11 +212,16 @@ export function WishYouKnew({ slug }: { slug: string }) {
             </div>
           )}
 
-          {slide.kind === "note" && <NoteText as="blockquote" text={slide.note.body} />}
+          {slide.kind === "note" && (
+            <>
+              {slide.note.recipient && <p className="tag mb-5">To {slide.note.recipient}</p>}
+              <NoteText as="blockquote" text={slide.note.body} />
+            </>
+          )}
 
           {slide.kind === "end" && (
             <div>
-              <NoteText as="h2" text={filter === "All" ? `That’s all ${visible.length}. Now leave one for the next person.` : `That’s everything filed under ${filter}.`} />
+              <NoteText as="h2" text={filter === "All" ? `That’s all ${visible.length}. Now leave one for the next person.` : `That’s every note for ${filter === "Ex" ? "an ex" : `a ${filter.toLowerCase()}`}.`} />
               <div className="tag mt-8 flex flex-wrap gap-3">
                 <button type="button" onClick={() => setOverlay("write")} className="chip bg-bone text-ink">
                   Write a note +
@@ -251,14 +245,8 @@ export function WishYouKnew({ slug }: { slug: string }) {
         <div className="min-w-0">
           {slide.kind === "note" ? (
             <p>
-              #{pad(numbers.get(slide.note.id) ?? 0)} · {slide.note.category ?? "Unfiled"} · {timeAgo(slide.note.created_at)}
+              #{pad(numbers.get(slide.note.id) ?? 0)} · {categoryLabel(slide.note.category)} · {timeAgo(slide.note.created_at)}
               {freshIds.has(slide.note.id) && " · New"}
-              {mine && (
-                <>
-                  {" · Yours · "}
-                  <button type="button" onClick={() => remove(slide.note.id)} className="under">Delete</button>
-                </>
-              )}
             </p>
           ) : (
             <p className="opacity-70">
@@ -328,9 +316,10 @@ export function WishYouKnew({ slug }: { slug: string }) {
         />
       )}
 
+      {overlay === "foryou" && <ForYouView onClose={() => setOverlay(null)} onWrite={() => setOverlay("write")} />}
+
       {overlay === "write" && (
         <WriteView
-          auth={auth}
           prompt={prompt}
           ready={loadState === "ready" && !!moment}
           addNote={data.addNote}
