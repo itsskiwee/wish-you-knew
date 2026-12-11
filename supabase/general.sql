@@ -2,8 +2,8 @@
 -- It is the home page (/). Run once in the SQL editor.
 
 insert into public.moments (slug, title, prompt) values
-  ('general', 'General', 'What’s something you wish you’d known sooner?')
-on conflict (slug) do nothing;
+  ('general', 'General', 'What do you wish you’d known, or wish they knew?')
+on conflict (slug) do update set prompt = excluded.prompt;
 
 -- List it first under Experiences, since it's the home page.
 update public.moments set created_at = (select min(created_at) - interval '1 second' from public.moments)

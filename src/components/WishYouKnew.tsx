@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { momentHref, PEOPLE_SLUG } from "@/lib/useMoments";
+import { HOME_SLUG, momentHref, PEOPLE_SLUG } from "@/lib/useMoments";
 import { categoryLabel, useMomentNotes, type Category, type Note } from "@/lib/useMomentNotes";
 import { usePresence } from "@/lib/usePresence";
 import { supabaseConfigured, timeAgo } from "@/lib/format";
@@ -119,7 +119,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
     el.textContent = right ? "Next →" : "← Back";
   }
 
-  const prompt = moment?.prompt ?? "What’s something you wish you’d known sooner?";
+  const prompt = moment?.prompt ?? "What do you wish you’d known, or wish they knew?";
   const others = presence.reading - 1;
 
   return (
@@ -196,7 +196,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
         <div key={idOf(slide)} aria-live="polite" className="w-full">
           {slide.kind === "intro" && (
             <div>
-              <p className="tag mb-5 opacity-70">{moment?.title ?? "General"}</p>
+              <p className="tag mb-5 opacity-70">{slug === HOME_SLUG ? "Everyone’s welcome here · always anonymous" : (moment?.title ?? "")}</p>
               <NoteText as="h1" text={prompt} />
               <div className="tag mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
                 {loadState === "loading" && <p>Loading notes…</p>}
