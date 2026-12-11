@@ -7,7 +7,7 @@ const mono = Martian_Mono({ variable: "--font-martian", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Wish You Knew",
-  description: "Things people wish they'd known before their first hackathon. Flip through them, then leave one.",
+  description: "Things people wish they'd known sooner, and things they never said out loud. Flip through them, then leave one.",
 };
 
 export const viewport: Viewport = { themeColor: "#0d0d0d" };

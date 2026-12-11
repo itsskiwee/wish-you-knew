@@ -119,7 +119,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
     el.textContent = right ? "Next →" : "← Back";
   }
 
-  const prompt = moment?.prompt ?? "What do you wish you’d known before your first hackathon?";
+  const prompt = moment?.prompt ?? "What’s something you wish you’d known sooner?";
   const others = presence.reading - 1;
 
   return (
@@ -196,7 +196,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
         <div key={idOf(slide)} aria-live="polite" className="w-full">
           {slide.kind === "intro" && (
             <div>
-              <p className="tag mb-5 opacity-70">{moment?.title ?? "Before your first hackathon"}</p>
+              <p className="tag mb-5 opacity-70">{moment?.title ?? "General"}</p>
               <NoteText as="h1" text={prompt} />
               <div className="tag mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
                 {loadState === "loading" && <p>Loading notes…</p>}
