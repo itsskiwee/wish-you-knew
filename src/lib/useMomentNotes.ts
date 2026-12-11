@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
+import { PEOPLE_SLUG } from "@/lib/useMoments";
 
 /** Who the note is for. No pick shows as "Someone". */
 export const CATEGORIES = ["Crush", "Friend", "Family", "Ex", "Stranger"] as const;
@@ -156,16 +157,28 @@ export function useMomentNotes(slug: string) {
     async (body: string, category: Category | null, recipient: string) => {
       if (!moment) throw new Error("Collection not loaded");
       const to = recipient.trim().replace(/\s+/g, " ");
+      // A note to someone belongs in the people collection, not the life moment it was written from.
+      let momentId = moment.id;
+      if (to && slug !== PEOPLE_SLUG) {
+        const { data: people, error: lookupError } = await getSupabase()
+          .from("moments")
+          .select("id")
+          .eq("slug", PEOPLE_SLUG)
+          .maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!people) throw new Error("People collection missing");
+        momentId = people.id as string;
+      }
       const { data, error } = await getSupabase()
         .from("notes")
-        .insert({ moment_id: moment.id, body: body.trim(), category, recipient: to || null })
+        .insert({ moment_id: momentId, body: body.trim(), category, recipient: to || null })
         .select(NOTE_COLUMNS)
         .single();
       if (error) throw error;
-      mergeNote(data as Note, true);
+      if (momentId === moment.id) mergeNote(data as Note, true);
       return data as Note;
     },
-    [moment, mergeNote],
+    [moment, mergeNote, slug],
   );
 
   return { moment, notes, count, loadState, liveState, freshIds, addNote, reload: load };

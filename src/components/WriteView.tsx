@@ -6,6 +6,8 @@ import { sizeFor, themeFor, THEMES, UNFILED } from "@/lib/theme";
 
 type Props = {
   prompt: string;
+  /** True on the people collection, where notes to someone already live. */
+  onPeoplePage: boolean;
   ready: boolean;
   addNote: (body: string, category: Category | null, recipient: string) => Promise<Note>;
   onClose: () => void;
@@ -13,7 +15,7 @@ type Props = {
 };
 
 /** A full-screen canvas. What you type is set as the poster it will become. Always anonymous. */
-export function WriteView({ prompt, ready, addNote, onClose, onPosted }: Props) {
+export function WriteView({ prompt, onPeoplePage, ready, addNote, onClose, onPosted }: Props) {
   const [category, setCategory] = useState<Category | null>(null);
   const [recipient, setRecipient] = useState("");
   const [body, setBody] = useState("");
@@ -136,6 +138,7 @@ export function WriteView({ prompt, ready, addNote, onClose, onPosted }: Props) 
           </div>
           {to && (
             <p className="w-full opacity-70">
+              {!onPeoplePage && "Notes to someone go in “Never said out loud”, not this collection. "}
               Anyone who looks up “{to}” can read this, so first names only, and be kind.
             </p>
           )}

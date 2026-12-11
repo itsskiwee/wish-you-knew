@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { momentHref, PEOPLE_SLUG } from "@/lib/useMoments";
 import { categoryLabel, useMomentNotes, type Category, type Note } from "@/lib/useMomentNotes";
 import { usePresence } from "@/lib/usePresence";
 import { supabaseConfigured, timeAgo } from "@/lib/format";
@@ -18,6 +20,7 @@ const idOf = (s: Slide) => (s.kind === "note" ? s.note.id : s.kind);
 export function WishYouKnew({ slug }: { slug: string }) {
   const data = useMomentNotes(slug);
   const presence = usePresence(slug);
+  const router = useRouter();
   const { moment, notes, count, loadState, liveState, freshIds, reload } = data;
 
   const [filter, setFilter] = useState<Category | "All">("All");
@@ -26,6 +29,17 @@ export function WishYouKnew({ slug }: { slug: string }) {
   const [overlay, setOverlay] = useState<null | "index" | "write" | "foryou">(null);
   const [toast, setToast] = useState<string | null>(null);
   const [postedId, setPostedId] = useState<string | null>(null);
+
+  // Arriving at /m/...#<note id> (e.g. right after posting a note to someone) opens that note.
+  const [hashChecked, setHashChecked] = useState(false);
+  if (loadState === "ready" && !hashChecked) {
+    setHashChecked(true);
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id && notes.some((n) => n.id === id)) {
+      setPostedId(id);
+      setPos({ id, index: 1 });
+    }
+  }
   const followerRef = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
 
@@ -324,7 +338,13 @@ export function WishYouKnew({ slug }: { slug: string }) {
           ready={loadState === "ready" && !!moment}
           addNote={data.addNote}
           onClose={() => setOverlay(null)}
+          onPeoplePage={slug === PEOPLE_SLUG}
           onPosted={(note) => {
+            if (moment && note.moment_id !== moment.id) {
+              // Posted to the people collection from another page: go there and open it.
+              router.push(`${momentHref(PEOPLE_SLUG)}#${note.id}`);
+              return;
+            }
             setPostedId(note.id);
             setOverlay(null);
             jumpToNote(note.id);

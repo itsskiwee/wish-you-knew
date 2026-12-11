@@ -41,4 +41,6 @@ export function useMoments() {
 
 /** The home page shows the hackathon collection; every other moment lives at /m/<slug>. */
 export const HOME_SLUG = "first-hackathon";
+/** Notes written to someone ("To Sam") always live here, whichever page they were written on. */
+export const PEOPLE_SLUG = "never-said";
 export const momentHref = (slug: string) => (slug === HOME_SLUG ? "/" : `/m/${slug}`);
