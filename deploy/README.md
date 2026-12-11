@@ -39,12 +39,24 @@ Do **not** point the tunnel at:
 - `:80` on the host: that's CasaOS.
 - `:8000`: that exposes the whole Supabase gateway, admin APIs included.
 
+## Deploying changes
+
+`app/` is a git checkout of https://github.com/itsskiwee/wish-you-knew (branch `main`).
+Push to GitHub, then on the server:
+
+```
+~/wish-you-knew/deploy/update.sh
+```
+
+It pulls `main` and rebuilds the website. New database files in `supabase/` still need running
+once in Supabase Studio's SQL editor.
+
 ## Everyday commands
 
 ```
 cd ~/wish-you-knew/supabase && docker compose ps            # database stack
 cd ~/wish-you-knew/deploy   && docker compose ps            # site, proxy, tunnel
-cd ~/wish-you-knew/deploy   && docker compose up -d --build # rebuild after copying new code into app/
+cd ~/wish-you-knew/deploy   && docker compose up -d --build # rebuild without pulling
 ```
 
 Supabase Studio (admin, home network only): `http://10.0.0.46:8000`, user `supabase`,
