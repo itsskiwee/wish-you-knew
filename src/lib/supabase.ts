@@ -12,6 +12,7 @@ export function getSupabase(): SupabaseClient {
   if (!url || !key) {
     throw new Error("Supabase is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
   }
-  client = createBrowserClient(url, key);
+  // A path like "/sb" means the database is proxied on this same site (self-hosted), so it works on any domain.
+  client = createBrowserClient(url.startsWith("/") ? window.location.origin + url : url, key);
   return client;
 }

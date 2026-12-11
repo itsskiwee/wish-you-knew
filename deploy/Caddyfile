@@ -1,0 +1,18 @@
+# Plain HTTP inside the server. HTTPS comes from the Cloudflare tunnel.
+:80 {
+	encode zstd gzip
+
+	# The browser's Supabase client lives at /sb. Only the data and live-update APIs get through;
+	# the admin dashboard, auth admin and storage stay private.
+	handle_path /sb/* {
+		@public path /rest/v1/* /realtime/v1/*
+		handle @public {
+			reverse_proxy supabase-envoy:8000
+		}
+		respond 404
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
+}

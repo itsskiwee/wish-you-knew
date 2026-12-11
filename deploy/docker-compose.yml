@@ -1,0 +1,49 @@
+# Wish You Knew on your own server: the website, a small proxy, and the public tunnel.
+# Self-hosted Supabase runs next to this from ../supabase (its own docker compose project).
+#
+#   docker compose up -d --build          # site on http://<server>:8088
+#   TUNNEL_TOKEN=... docker compose --profile tunnel up -d   # public, via Cloudflare
+name: wish-you-knew
+
+services:
+  app:
+    build:
+      context: ../app
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: /sb
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY:?set ANON_KEY in deploy/.env}
+    restart: unless-stopped
+
+  # One front door: the site at /, and only the database APIs the browser needs at /sb.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [default, supabase]
+    depends_on: [app]
+
+  # Named tunnel for your domain. Needs TUNNEL_TOKEN from the Cloudflare dashboard.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [proxy]
+
+  # Temporary public URL (https://<random>.trycloudflare.com) until the domain is ready.
+  quick-tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [quick]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://proxy:80
+    depends_on: [proxy]
+
+networks:
+  supabase:
+    external: true
+    name: supabase_default
