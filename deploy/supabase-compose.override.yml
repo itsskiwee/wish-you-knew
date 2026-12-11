@@ -1,0 +1,26 @@
+# Wish You Knew: the database lives on the USB hard drive (/media/devmon/MEDIA).
+# Long bind syntax so Docker refuses to start Postgres if the drive is not mounted,
+# instead of silently creating an empty database on the internal disk.
+services:
+  db:
+    volumes:
+      - type: bind
+        source: ./volumes/db/data
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+
+  # Postgres and the connection pooler: this machine only. Nothing on the LAN needs them
+  # (Studio and the site reach the database inside Docker). Docker-published ports skip ufw,
+  # so binding to 127.0.0.1 is what actually closes them. Use an SSH tunnel for a SQL client:
+  #   ssh -L 5432:127.0.0.1:5432 <server>
+  supavisor:
+    ports: !override
+      - 127.0.0.1:${POSTGRES_PORT}:5432
+      - 127.0.0.1:${POOLER_PROXY_PORT_TRANSACTION}:6543
+
+  # The gateway (Studio on the home network): IPv4 only. This server also has a public IPv6
+  # address, and Docker publishes on IPv6 too, past ufw. IPv4 stays behind the router's NAT.
+  api-gw:
+    ports: !override
+      - 0.0.0.0:${API_GW_HTTP_PORT:-${KONG_HTTP_PORT:-8000}}:8000/tcp

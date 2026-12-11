@@ -1,11 +1,50 @@
 # Plain HTTP inside the server. HTTPS comes from the Cloudflare tunnel.
+# Security notes: deploy/SECURITY.md
+{
+	servers {
+		# Every public request arrives from cloudflared on the Docker network, so the real
+		# visitor IP is in Cf-Connecting-Ip. Trust it only from private (Docker/LAN) addresses.
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip
+	}
+}
+
 :80 {
 	encode zstd gzip
 
+	# JSON access log on stdout (docker compose logs proxy), with the real visitor IP.
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy same-origin
+		# HSTS: browsers only honour it over HTTPS, which Cloudflare provides.
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-X-Powered-By
+	}
+
 	# The browser's Supabase client lives at /sb. Only the data and live-update APIs get through;
-	# the admin dashboard, auth admin and storage stay private.
+	# the admin dashboard, auth admin, storage, RPC functions and the API schema stay private.
 	handle_path /sb/* {
-		@public path /rest/v1/* /realtime/v1/*
+		# Notes are at most 400 characters; nothing legitimate sends more than a few KB.
+		request_body {
+			max_size 16KB
+		}
+
+		# PostgREST lists every exposed table and function at its root: don't publish that map.
+		# The app calls no database functions, so /rpc stays closed too. Read and insert only.
+		@public {
+			path /rest/v1/* /realtime/v1/*
+			not path /rest/v1/ /rest/v1/rpc/*
+			method GET HEAD POST OPTIONS
+		}
 		handle @public {
 			reverse_proxy supabase-envoy:8000
 		}
@@ -13,6 +52,9 @@
 	}
 
 	handle {
+		request_body {
+			max_size 1MB
+		}
 		reverse_proxy app:3000
 	}
 }

@@ -5,8 +5,18 @@
 #   TUNNEL_TOKEN=... docker compose --profile tunnel up -d   # public, via Cloudflare
 name: wish-you-knew
 
+# Shared hardening for every container here (see SECURITY.md):
+# no privilege escalation inside containers, and capped log files so a flood of
+# requests can't fill the disk.
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
 services:
   app:
+    <<: *hardening
     build:
       context: ../app
       args:
@@ -16,10 +26,11 @@ services:
 
   # One front door: the site at /, and only the database APIs the browser needs at /sb.
   proxy:
+    <<: *hardening
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
-      - "8088:80"
+      - "0.0.0.0:8088:80"   # IPv4 only: LAN testing. The public path is the tunnel, not this port.
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
     networks: [default, supabase]
@@ -27,6 +38,7 @@ services:
 
   # Named tunnel for your domain. Needs TUNNEL_TOKEN from the Cloudflare dashboard.
   tunnel:
+    <<: *hardening
     image: cloudflare/cloudflared:latest
     profiles: [tunnel]
     restart: unless-stopped
@@ -37,6 +49,7 @@ services:
 
   # Temporary public URL (https://<random>.trycloudflare.com) until the domain is ready.
   quick-tunnel:
+    <<: *hardening
     image: cloudflare/cloudflared:latest
     profiles: [quick]
     restart: unless-stopped

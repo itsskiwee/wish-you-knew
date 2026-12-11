@@ -22,6 +22,8 @@ browser -> Cloudflare tunnel -> proxy (Caddy, container port 80, host port 8088)
 
 The site finds the database at `/sb` on whatever domain serves it, so changing domain needs no rebuild.
 
+Security (firewall, SSH, Cloudflare rules, keeping your home IP private): see `SECURITY.md`.
+
 ## Connecting a domain (Cloudflare named tunnel)
 
 1. Add the domain to Cloudflare. Zero Trust > Networks > Tunnels > create a tunnel (cloudflared).
@@ -66,6 +68,7 @@ Never run `docker compose down -v` in `supabase/`: the `db-config` volume holds 
 
 ## The hard drive
 
-The database refuses to start if the drive isn't mounted (`supabase/docker-compose.override.yml`),
+The database refuses to start if the drive isn't mounted (`supabase/docker-compose.override.yml`,
+a copy is in `deploy/supabase-compose.override.yml`),
 rather than creating an empty database on the internal disk. `/etc/fstab` mounts the drive before
 Docker starts (see `mount-at-boot.sh`). If the site is down after a reboot, check `findmnt /media/devmon/MEDIA`.
