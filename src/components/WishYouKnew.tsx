@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { momentHref, PEOPLE_SLUG } from "@/lib/useMoments";
+import { HOME_SLUG, momentHref, PEOPLE_SLUG } from "@/lib/useMoments";
 import { categoryLabel, useMomentNotes, type Category, type Note } from "@/lib/useMomentNotes";
 import { usePresence } from "@/lib/usePresence";
 import { supabaseConfigured, timeAgo } from "@/lib/format";
@@ -11,6 +11,8 @@ import { NoteText } from "./NoteText";
 import { IndexView } from "./IndexView";
 import { WriteView } from "./WriteView";
 import { ForYouView } from "./ForYouView";
+import { HomeIntro } from "./HomeIntro";
+import { Aurora } from "./Aurora";
 
 type Slide = { kind: "intro" } | { kind: "note"; note: Note } | { kind: "end" };
 type Origin = { x: string; y: string };
@@ -119,7 +121,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
     el.textContent = right ? "Next →" : "← Back";
   }
 
-  const prompt = moment?.prompt ?? "What do you wish you’d known before your first hackathon?";
+  const prompt = moment?.prompt ?? "What’s something you wish you’d known sooner?";
   const others = presence.reading - 1;
 
   return (
@@ -135,6 +137,7 @@ export function WishYouKnew({ slug }: { slug: string }) {
         className="wipe"
         style={{ background: bg.cur, ["--x" as string]: origin.x, ["--y" as string]: origin.y }}
       />
+      <Aurora visible={theme === DARK} />
 
       {/* Top bar */}
       <header className="tag relative z-10 grid grid-cols-[1fr_auto_1fr] items-start gap-4 px-4 pt-4 sm:px-6">
@@ -194,9 +197,19 @@ export function WishYouKnew({ slug }: { slug: string }) {
         }}
       >
         <div key={idOf(slide)} aria-live="polite" className="w-full">
-          {slide.kind === "intro" && (
+          {slide.kind === "intro" && slug === HOME_SLUG && (
+            <HomeIntro
+              count={visible.length}
+              loadState={loadState}
+              onRead={() => go(1)}
+              onWrite={() => setOverlay("write")}
+              onRetry={reload}
+            />
+          )}
+
+          {slide.kind === "intro" && slug !== HOME_SLUG && (
             <div>
-              <p className="tag mb-5 opacity-70">{moment?.title ?? "Before your first hackathon"}</p>
+              <p className="tag mb-5 opacity-70">{moment?.title ?? "Wish You Knew"}</p>
               <NoteText as="h1" text={prompt} />
               <div className="tag mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
                 {loadState === "loading" && <p>Loading notes…</p>}

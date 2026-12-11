@@ -5,6 +5,7 @@
   --color-bone: #f1eee6;
   --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
   --font-mono: var(--font-martian), ui-monospace, monospace;
+  --font-serif: var(--font-instrument), "Iowan Old Style", Georgia, serif;
 }
 
 ::selection { background: #e4ff3f; color: #0d0d0d; }
@@ -45,7 +46,69 @@
 .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
 .w > span { display: inline-block; }
 
+/* Front page: the italic, slowly shimmering half of the headline. */
+.serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.1em;
+  letter-spacing: -0.015em;
+  padding-right: 0.08em;
+  background: linear-gradient(100deg, #ffa9d9 0%, #f1eee6 30%, #e4ff3f 55%, #ff5b24 80%, #ffa9d9 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Slow light behind the dark screens (Aurora.tsx). */
+.aurora { transition: opacity 0.6s ease; }
+.aurora-orb {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c), transparent);
+  opacity: 0.4;
+  mix-blend-mode: screen;
+}
+.aurora-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 28% 52%, rgb(13 13 13 / 0.55), transparent 75%),
+    radial-gradient(ellipse 130% 100% at 50% 50%, transparent 45%, #0d0d0d 100%);
+}
+.grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.085;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* The row of other moments drifting past on the front page. */
+.drift-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.drift { padding-left: 1rem; }
+.drift:hover, .drift:focus-within { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .drift { flex-wrap: wrap; width: auto; row-gap: 0.25rem; padding-right: 1rem; }
+  .drift > [aria-hidden="true"] { display: none; }
+  .drift-mask { -webkit-mask-image: none; mask-image: none; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .w > .serif-accent {
+    animation:
+      word-up 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      shimmer 14s linear infinite;
+  }
+  .fade-up { animation: fade-up 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .aurora-orb { animation: orb-drift ease-in-out infinite alternate; }
+  .grain { animation: grain 0.9s steps(5) infinite; }
+  .drift { animation: drift 80s linear infinite; }
   .wipe { animation: wipe 0.9s cubic-bezier(0.75, 0, 0.2, 1) both; }
   .w > span { animation: word-up 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .overlay-in { animation: overlay-in 0.5s cubic-bezier(0.75, 0, 0.2, 1) both; }
@@ -58,3 +121,19 @@
 @keyframes word-up { from { transform: translateY(105%); } to { transform: none; } }
 @keyframes overlay-in { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
 @keyframes toast-in { from { transform: translateY(-120%); } to { transform: none; } }
+/* One full tile of the 250%-wide gradient: (100% - 250%) × -166.67% = +250%, so the loop is seamless. */
+@keyframes shimmer { to { background-position: -166.667% 0; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes orb-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(9vmax, 6vmax) scale(1.15); }
+  100% { transform: translate(-6vmax, 11vmax) scale(0.92); }
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-4%, 3%); }
+  40% { transform: translate(3%, -5%); }
+  60% { transform: translate(-6%, -2%); }
+  80% { transform: translate(5%, 4%); }
+}
+@keyframes drift { to { transform: translateX(-50%); } }
